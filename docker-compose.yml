@@ -1,0 +1,54 @@
+version: "3.9"
+
+services:
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: app_db
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    networks:
+      - app_stack_app_network  # - app_network
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+
+  backend:
+    build:
+      context: ./backend
+    image: proyecto_backend:latest
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/app_db
+    ports:
+      - "5000:8000" 
+    networks:
+      - app_stack_app_network  # - app_network
+    deploy:
+      replicas: 2
+      restart_policy:
+        condition: on-failure
+
+  frontend:
+    build:
+      context: ./frontend
+    image: proyecto_frontend:latest
+    ports:
+      - "3000:80"
+    networks:
+      - app_stack_app_network  # - app_network
+    deploy:
+      replicas: 2
+      restart_policy:
+        condition: on-failure
+    environment:
+      - REACT_APP_API_URL=http://localhost:5000    #   Variable de entorno para React
+
+volumes:
+  db_data:
+
+networks:
+  app_stack_app_network:  # app_network:
+    driver: overlay
